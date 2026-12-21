@@ -32,6 +32,7 @@ HammerspoonConfig.codexDesktopSession = dofile(hs.configdir .. "/modules/codex_d
 dofile(hs.configdir .. "/modules/agents_freshness.lua")
 dofile(hs.configdir .. "/modules/codex_resume.lua")
 dofile(hs.configdir .. "/modules/warp_codex_chats.lua")
+HammerspoonConfig.herdr = dofile(hs.configdir .. "/modules/herdr.lua")
 
 hs.alert.show("Hammerspoon config loaded")
 

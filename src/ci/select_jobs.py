@@ -70,7 +70,12 @@ def jobs_for_path(path: str) -> frozenset[str]:
             return HOME | COMPUTER_USE
         if path.startswith("home/dot_local/share/local-skills-mcp/"):
             return HOME | COMPUTER_USE
-        if path in {"home/dot_local/bin/executable_herdr-codex-history.tmpl", "home/run_after_46-ensure-herdr.sh"}:
+        if path in {
+            "home/dot_local/bin/executable_herdr-login.sh",
+            "home/private_Library/private_LaunchAgents/com.arthur.herdr-login.plist.tmpl",
+            "home/dot_local/bin/executable_herdr-codex-history.tmpl",
+            "home/run_after_46-ensure-herdr.sh",
+        }:
             return HOME
         if path.startswith((
             "home/dot_config/herdr-app/",
