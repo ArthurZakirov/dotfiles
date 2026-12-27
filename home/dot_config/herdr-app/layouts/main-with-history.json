@@ -51,13 +51,6 @@
           ]
         },
         {
-          "id": "chat-progress",
-          "type": "block",
-          "size": { "weight": 0.34 },
-          "min": 100,
-          "content": { "mod": "chat-progress" }
-        },
-        {
           "id": "codex-history-launcher",
           "type": "block",
           "size": {
@@ -103,6 +96,13 @@
             "px": 42
           },
           "window_drag": true
+        },
+        {
+          "id": "conversation-progress",
+          "type": "block",
+          "size": { "px": 32 },
+          "min": 1,
+          "content": { "mod": "chat-progress" }
         },
         {
           "id": "work-body",

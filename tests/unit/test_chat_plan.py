@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -22,3 +23,15 @@ def test_plan_follows_chat_and_rejects_partial_updates(tmp_path):
     assert not current.exists()
     env["CODEX_THREAD_ID"] = original
     assert run().stdout == current.read_text() == "active\tVoice\npending\tAudio\n"
+
+
+def test_checklist_stays_above_terminal_when_sidebar_is_hidden():
+    layout = Path(__file__).parents[2] / "home/dot_config/herdr-app/layouts/main-with-history.json"
+    root = json.loads(layout.read_text())
+    work = next(node for node in root["children"] if node["id"] == "work")
+    nodes = work["children"]
+    index = next(i for i, node in enumerate(nodes) if node["id"] == "work-body")
+    assert work["type"] == "column"
+    assert nodes[index - 1]["content"] == {"mod": "chat-progress"}
+    assert nodes[index - 1]["id"] == "conversation-progress"
+    assert layout.read_text().count('"mod": "chat-progress"') == 1
