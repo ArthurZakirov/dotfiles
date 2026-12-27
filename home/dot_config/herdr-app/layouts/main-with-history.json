@@ -23,6 +23,7 @@
         },
         {
           "id": "sidebar-lists",
+          "size": { "weight": 1 },
           "type": "column",
           "children": [
             {
@@ -48,6 +49,13 @@
               "min": 90
             }
           ]
+        },
+        {
+          "id": "chat-progress",
+          "type": "block",
+          "size": { "weight": 0.34 },
+          "min": 100,
+          "content": { "mod": "chat-progress" }
         },
         {
           "id": "codex-history-launcher",

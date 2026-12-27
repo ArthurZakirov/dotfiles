@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Read or replace this conversation's private checklist."""
+import os
+from pathlib import Path
+import re
+import sys
+import tempfile
+from uuid import UUID
+
+root = Path.home() / ".local/share/codex-plans"
+thread = str(UUID(os.environ["CODEX_THREAD_ID"]))
+target = root / (thread + ".tsv")
+terminal = os.environ.get("HC_TERMINAL_ID", "")
+root.mkdir(mode=0o700, parents=True, exist_ok=True)
+if len(sys.argv) > 1:
+    rows = []
+    for arg in sys.argv[1:]:
+        state, _, text = arg.partition(":")
+        if state not in {"pending", "active", "blocked", "review", "done"} or not text.strip() or not text.isprintable():
+            sys.exit("Expected pending|active|blocked|review|done:task")
+        rows.append(state + "\t" + text.strip() + "\n")
+    with tempfile.NamedTemporaryFile(mode="w", dir=root, delete=False) as out:
+        out.writelines(rows)
+    os.replace(out.name, target)
+if re.fullmatch(r"t[a-zA-Z0-9]+", terminal):
+    link = root / f".{terminal}-{os.getpid()}"
+    link.symlink_to(target.name)
+    os.replace(link, root / (terminal + ".current"))
+if target.exists():
+    print(target.read_text(), end="")
