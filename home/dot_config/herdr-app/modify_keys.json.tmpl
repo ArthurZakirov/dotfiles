@@ -69,6 +69,8 @@ defaults = json.loads(r'''{
     "ctrl-9": "space.select:9"
   },
   "terminal": {
+    "cmd-e": {"command": "terminal.send_key", "args": {"keys": "f8"}},
+    "cmd-r": {"command": "terminal.send_key", "args": {"keys": "f10"}},
     "shift-space": "send:\u001b[32;2u",
     "cmd-f": "terminal.search",
     "cmd-a": "terminal.select_all",

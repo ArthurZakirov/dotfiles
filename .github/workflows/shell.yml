@@ -72,9 +72,9 @@ jobs:
     timeout-minutes: 30
     needs: changes
     if: ${{ needs.changes.outputs.profiles == 'true' }}
-    # ARM64 hosted runners can fail to be acquired under capacity constraints.
-    # Other jobs still cover macOS ARM64; keep this broad shell suite on Intel.
-    runs-on: macos-15-intel
+    # Intel builds Python and its dependencies from source beyond the job timeout.
+    # Use bottled dependencies here. The professional fresh-home job covers Intel.
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
         with:
