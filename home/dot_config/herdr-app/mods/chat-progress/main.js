@@ -1,6 +1,6 @@
 import { View, div } from "gpui-kit";
-import { v_flex } from "gpui-base";
-import { focused, home, readTextFile, theme } from "herdr";
+import { h_flex, v_flex } from "gpui-base";
+import { focused, home, readTextFile, run, theme } from "herdr";
 
 const markers = { done: "✓", active: "▶", blocked: "!", pending: "○", review: "◇" };
 
@@ -26,6 +26,12 @@ export default class ChatProgress extends View {
       if (focused()?.terminal !== id || (id === this.id && text === this.text)) return;
       this.id = id;
       this.text = text;
+      const count = text.trim().split("\n").filter(Boolean).length;
+      const px = count ? 42 + Math.min(12, Math.ceil(count / 2)) * 23 : 1;
+      if (px !== this.height) {
+        run("layout.resize", { id: "conversation-progress", px });
+        this.height = px;
+      }
       cx.notify();
     });
   }
@@ -34,17 +40,21 @@ export default class ChatProgress extends View {
     const t = theme();
     const text = focused()?.terminal === this.id ? this.text : "";
     const rows = (text || "").trim().split("\n").filter(Boolean).map(line => line.split("\t"));
+    if (!rows.length) return div();
     const count = state => rows.filter(([s]) => s === state).length;
     const heading = rows.length ? "This chat   " + count("done") + "/" + rows.length +
       (count("blocked") ? "   " + count("blocked") + " blocked" : "") : "No checklist in this tab";
     const priority = ["active", "blocked", "review", "pending", "done"];
     rows.sort(([a], [b]) => priority.indexOf(a) - priority.indexOf(b));
-    return v_flex().size_full().p(10).gap(6).text_size(13)
+    const middle = Math.ceil(rows.length / 2);
+    const column = items => v_flex().flex_1().min_w(0).gap(3)
+      .children(items.map(([state, name]) => div()
+        .text_color(state === "blocked" ? t.blocked : state === "active" ? t.accent :
+          state === "done" ? t.dim : t.foreground)
+        .child(markers[state] + "  " + (state === "review" ? "Review · " : "") + name)));
+    return v_flex().size_full().p(8).gap(5).text_size(13)
       .child(div().font_semibold().text_color(t.foreground).child(heading))
-      .child(v_flex().id("chat-tasks-" + this.id).flex_1().min_h(0).gap(5).overflow_y_scrollbar()
-        .children(rows.map(([state, name]) => div()
-          .text_color(state === "blocked" ? t.blocked : state === "active" ? t.accent :
-            state === "done" ? t.dim : t.foreground)
-          .child(markers[state] + "  " + (state === "review" ? "Review · " : "") + name))));
+      .child(h_flex().id("chat-tasks-" + this.id).flex_1().min_h(0).gap(16).overflow_y_scrollbar()
+        .children([column(rows.slice(0, middle)), column(rows.slice(middle))]));
   }
 }
