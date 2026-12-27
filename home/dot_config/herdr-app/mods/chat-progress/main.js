@@ -4,6 +4,14 @@ import { focused, home, readTextFile, run, theme } from "herdr";
 
 const markers = { done: "✓", active: "▶", blocked: "!", pending: "○", review: "◇" };
 
+async function loadPlan(id) {
+  try {
+    return await readTextFile(home() + "/.local/share/codex-plans/" + id + ".current") ?? "";
+  } catch {
+    return null;
+  }
+}
+
 export default class ChatProgress extends View {
   init(_props, cx) {
     this.refresh(cx);
@@ -12,38 +20,42 @@ export default class ChatProgress extends View {
 
   refresh(cx) {
     const id = focused()?.terminal;
-    if (!/^t[a-zA-Z0-9]+$/.test(id ?? "") || this.busy) return;
+    if (!/^t[a-zA-Z0-9]+$/.test(id ?? "")) {
+      this.update(undefined, "", cx);
+      return;
+    }
+    if (this.busy) return;
     this.busy = true;
     cx.spawn(async cx => {
-      let text = "";
-      try {
-        text = await readTextFile(home() + "/.local/share/codex-plans/" + id + ".current") ?? "";
-      } catch {
-        text = "";
-      } finally {
-        this.busy = false;
-      }
-      if (focused()?.terminal !== id || (id === this.id && text === this.text)) return;
-      this.id = id;
-      this.text = text;
-      const count = text.trim().split("\n").filter(Boolean).length;
-      const px = count ? 42 + Math.min(12, Math.ceil(count / 2)) * 23 : 1;
-      if (px !== this.height) {
-        run("layout.resize", { id: "conversation-progress", px });
-        this.height = px;
-      }
-      cx.notify();
+      const text = await loadPlan(id);
+      this.busy = false;
+      if (focused()?.terminal === id) this.update(id, text, cx);
     });
+  }
+
+  update(id, text, cx) {
+    if (id === this.id && text === this.text) return;
+    this.id = id;
+    this.text = text;
+    const count = (text ?? "").trim().split("\n").filter(Boolean).length;
+    const px = text === null ? 42 : count ? 42 + Math.min(12, Math.ceil(count / 2)) * 23 : 1;
+    if (px !== this.height) {
+      run("layout.resize", { id: "conversation-progress", px });
+      this.height = px;
+    }
+    cx.notify();
   }
 
   render() {
     const t = theme();
     const text = focused()?.terminal === this.id ? this.text : "";
+    if (text === null) return div().p(8).text_color(t.blocked)
+      .child("Couldn’t load this checklist. Check plan file access. Retrying automatically.");
     const rows = (text || "").trim().split("\n").filter(Boolean).map(line => line.split("\t"));
     if (!rows.length) return div();
     const count = state => rows.filter(([s]) => s === state).length;
-    const heading = rows.length ? "This chat   " + count("done") + "/" + rows.length +
-      (count("blocked") ? "   " + count("blocked") + " blocked" : "") : "No checklist in this tab";
+    const heading = "This chat   " + count("done") + "/" + rows.length +
+      (count("blocked") ? "   " + count("blocked") + " blocked" : "");
     const priority = ["active", "blocked", "review", "pending", "done"];
     rows.sort(([a], [b]) => priority.indexOf(a) - priority.indexOf(b));
     const middle = Math.ceil(rows.length / 2);
