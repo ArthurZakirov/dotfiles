@@ -48,7 +48,7 @@ export default class ChatProgress extends View {
     const count = (text ?? "").trim().split("\n").filter(Boolean).length;
     const rowHeight = Math.ceil(size * 1.5) + 3;
     const header = rowHeight + 21;
-    const px = text === null ? header + 2 * rowHeight : count ? header + Math.min(12, Math.ceil(count / 2)) * rowHeight : 1;
+    const px = text === null ? header + 3 * rowHeight : count ? header + Math.min(12, Math.ceil(count / 2)) * rowHeight : 1;
 
     if (px !== this.height) {
       run("layout.resize", { id: "conversation-progress", px });
@@ -62,6 +62,7 @@ export default class ChatProgress extends View {
     const text = focused()?.terminal === this.id ? this.text : "";
     if (text === null) {
       return v_flex().p(8).text_size(this.size).text_color(t.blocked)
+        .child("Couldn’t load this checklist.")
         .child("Retrying ~/.local/share/codex-plans/" + this.id + ".current")
         .child(this.reason);
     }
