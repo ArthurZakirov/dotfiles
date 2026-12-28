@@ -25,6 +25,8 @@ async function hasStaleVoiceLogin(fg) {
   return voiceAuditId !== currentAuditId;
 }
 
+const pickerHint = "In a new terminal tab, run codex-voice resume and select this chat by title.";
+
 function warning(body) {
   notify({ title: "Voice reconnect", body, level: "warning", timeout: 12000 });
 }
@@ -52,7 +54,7 @@ export default class VoiceReconnect extends View {
     } catch {
       if (this.pending === request) {
         this.pending = null;
-        warning("Couldn’t verify the exit. Use the resume command printed by Codex in a fresh Voice tab.");
+        warning("Couldn’t verify the exit. " + pickerHint);
       }
     } finally {
       this.busy = false;
@@ -65,7 +67,7 @@ export default class VoiceReconnect extends View {
       await this.prepare(id);
     } catch {
       if (focused()?.terminal === id) {
-        warning("Couldn’t verify this Voice session. Retry ⌘E or resume the chat in a fresh Voice tab.");
+        warning("Couldn’t verify this Voice session. Save your draft and exit normally. " + pickerHint);
       }
     }
   }
@@ -88,7 +90,7 @@ export default class VoiceReconnect extends View {
       line.match(/\/rollout-.*-([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})\.jsonl$/)?.[1]).filter(Boolean));
     if (focused()?.terminal !== id) return;
     if (files.code !== 0 || !threads.size) {
-      warning("Mac login changed. Couldn’t verify this chat’s ID. Save your draft, exit normally and use the printed resume command in a fresh tab.");
+      warning("Mac login changed. Couldn’t verify this chat’s ID. Save your draft and exit normally. " + pickerHint);
       return;
     }
 
@@ -104,7 +106,7 @@ export default class VoiceReconnect extends View {
     }
     if (Date.now() >= request.until) {
       this.pending = null;
-      warning("Voice reconnect timed out. Press ⌘E in Voice to retry. If you already exited, use the printed resume command in a fresh tab.");
+      warning("Voice reconnect timed out. Press ⌘E in Voice to retry. Already exited? " + pickerHint);
       return false;
     }
     return true;
@@ -121,7 +123,7 @@ export default class VoiceReconnect extends View {
     if (!this.isCurrent(request)) return;
     if (!thread) {
       this.pending = null;
-      warning("Couldn’t match this chat. In a new tab run codex voice resume with the session ID printed by Codex.");
+      warning("Couldn’t match this chat. " + pickerHint);
       return;
     }
     run("tab.new", { folder: cwd, argv: [home() + "/.local/bin/codex-voice", "resume", thread] });

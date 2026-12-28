@@ -59,6 +59,10 @@ for (const reason of ["busy", "switch", "mismatch", "timeout"]) {
     if (reason === "timeout") mod.pending.until = 0;
     state.foreground = { name: "zsh", pid: 8 };
     if (mod.pending) await mod.checkExit(mod.pending);
+    if (reason === "mismatch" || reason === "timeout") {
+      assert.match(calls.at(-1)[1], /codex-voice resume and select this chat by title/);
+      assert.ok(!calls.at(-1)[1].includes(thread));
+    }
     assert.ok(!mod.pending);
     assert.ok(calls.every(c => c[0] === "warning"));
   });
