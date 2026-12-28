@@ -98,6 +98,12 @@
           "window_drag": true
         },
         {
+          "id": "voice-reconnect",
+          "type": "block",
+          "size": { "px": 0 },
+          "content": { "mod": "voice-reconnect" }
+        },
+        {
           "id": "conversation-progress",
           "type": "block",
           "size": { "px": 32 },

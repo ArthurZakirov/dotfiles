@@ -69,7 +69,8 @@ defaults = json.loads(r'''{
     "ctrl-9": "space.select:9"
   },
   "terminal": {
-    "cmd-e": {"command": "terminal.send_key", "args": {"keys": "f8"}},
+    "cmd-e": "voice-reconnect.start",
+    "f8": "voice-reconnect.start",
     "cmd-r": {"command": "terminal.send_key", "args": {"keys": "f10"}},
     "shift-space": "send:\u001b[32;2u",
     "cmd-f": "terminal.search",
@@ -90,6 +91,9 @@ for section, bindings in defaults.items():
     merged[section] = {**bindings, **existing.get(section, {})}
 for shortcut in ("ctrl-q", "cmd-k", "cmd-shift-t"):
     merged["global"][shortcut] = defaults["global"][shortcut]
+
+if merged["terminal"]["cmd-e"] == {"command": "terminal.send_key", "args": {"keys": "f8"}}:
+    merged["terminal"]["cmd-e"] = defaults["terminal"]["cmd-e"]
 
 if merged == existing and original.strip():
     sys.stdout.write(original)
