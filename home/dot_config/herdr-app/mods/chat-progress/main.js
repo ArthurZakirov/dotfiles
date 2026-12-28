@@ -1,6 +1,6 @@
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { focused, home, readTextFile, run, theme } from "herdr";
+import { focused, home, readTextFile, run, settings, theme } from "herdr";
 
 const markers = { done: "✓", active: "▶", blocked: "!", pending: "○", review: "◇" };
 
@@ -34,11 +34,15 @@ export default class ChatProgress extends View {
   }
 
   update(id, text, cx) {
-    if (id === this.id && text === this.text) return;
+    const size = settings().font_size ?? 14;
+    if (id === this.id && text === this.text && size === this.size) return;
+    this.size = size;
     this.id = id;
     this.text = text;
     const count = (text ?? "").trim().split("\n").filter(Boolean).length;
-    const px = text === null ? 42 : count ? 42 + Math.min(12, Math.ceil(count / 2)) * 23 : 1;
+    const rowHeight = Math.ceil(size * 1.5) + 3;
+    const header = rowHeight + 21;
+    const px = text === null ? header : count ? header + Math.min(12, Math.ceil(count / 2)) * rowHeight : 1;
     if (px !== this.height) {
       run("layout.resize", { id: "conversation-progress", px });
       this.height = px;
@@ -64,7 +68,7 @@ export default class ChatProgress extends View {
         .text_color(state === "blocked" ? t.blocked : state === "active" ? t.accent :
           state === "done" ? t.dim : t.foreground)
         .child(markers[state] + "  " + (state === "review" ? "Review · " : "") + name)));
-    return v_flex().size_full().p(8).gap(5).text_size(13)
+    return v_flex().size_full().p(8).gap(5).text_size(this.size)
       .child(div().font_semibold().text_color(t.foreground).child(heading))
       .child(h_flex().id("chat-tasks-" + this.id).flex_1().min_h(0).gap(16).overflow_y_scrollbar()
         .children([column(rows.slice(0, middle)), column(rows.slice(middle))]));
