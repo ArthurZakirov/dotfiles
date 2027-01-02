@@ -60,8 +60,8 @@ allowed clone directory names. An empty array selects nothing. The launcher
 uses this file for calls without arguments and honors the managed enable
 switch. Fetch mode updates remote tracking refs only.
 
-The owner's personal profile defaults to `"mode": "safe"`. It fast-forwards
-clean default branches and leaves other branches and worktrees alone. A dirty
+The owner's personal profile defaults to `"mode": "safe"`. It
+fetches only the default branch, fast-forwards clean checkouts and leaves other branches and worktrees alone. A dirty
 checkout, active Git operation, duplicate checkout of the default branch or
 `repo-refresh.pause` in the common Git directory prevents updates. Remove
 the pause file after the active process stops. External workers that do not

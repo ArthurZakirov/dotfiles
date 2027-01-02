@@ -3,8 +3,8 @@ set -eu
 {{ if and .repoRefresh.enabled (eq .profile "personal") (eq (lower (get . "githubUsername" | default "")) "arthurzakirov") -}}
 [ "$(uname -s)" = Darwin ] || exit 0
 umask 077
-revision=a1742e5476dc6d7f879b8fbb32793a1660adbc69
-digest=dddb2dcdb56da110f7fafb23df39417c6850638bf9f4b46f92b615c85e07e8d9
+revision=63cad8a8ad9ef035e8ee8cf6175600ee5f92ae56
+digest=02685b4e4bdbdf47e48b81f6e77bd7e35dcf4a0ffdf72829d99029fc7560fc60
 store="$HOME/.local/lib/repo-refresh"
 mkdir -p "$store"
 target="$store/$digest"
