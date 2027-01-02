@@ -17,7 +17,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 CLI = Path(os.environ.get("REPO_REFRESH_SOURCE", ROOT.parent.parent / "repo-refresh/repo-refresh"))
-if not CLI.is_file():
+if not CLI.is_file() and "REPO_REFRESH_SOURCE" not in os.environ:
     CLI = ROOT.parent / "repo-refresh/repo-refresh"
 
 
@@ -133,6 +133,11 @@ def test_chezmoi_installs_executable_schedule_and_reconciles_configuration(
 
     result = subprocess.run([sys.executable, str(executable)], capture_output=True, text=True)
 
+    if not CLI.is_file():
+        assert result.returncode == 1
+        assert "Install the repo-refresh checkout" in result.stderr
+        assert not (scenario.repo / "upstream.txt").exists()
+        return
     assert result.returncode == 0, result.stdout + result.stderr
     assert (scenario.repo / "upstream.txt").exists()
 
@@ -305,7 +310,8 @@ def test_real_launchd_executes_installed_updater(scenario, profile_factory):
                     "--destination", str(home), "apply", "--exclude", "scripts", "--force"],
                    check=True, capture_output=True)
     (scenario.repo.parent / "repo-refresh").mkdir()
-    (scenario.repo.parent / "repo-refresh/repo-refresh").write_bytes(CLI.read_bytes())
+    if CLI.is_file():
+        (scenario.repo.parent / "repo-refresh/repo-refresh").write_bytes(CLI.read_bytes())
     (home / ".config/repo-refresh/config.json").write_text(scenario.config.read_text())
     plist = home / "Library/LaunchAgents/com.arthur.repo-refresh.plist"
     payload = plistlib.loads(plist.read_bytes())
@@ -329,6 +335,18 @@ def test_real_launchd_executes_installed_updater(scenario, profile_factory):
         subprocess.run(["launchctl", "bootstrap", domain, str(plist)], check=True, capture_output=True)
         deadline = time.monotonic() + 30
         status = home / ".local/state/repo-refresh/status.json"
+        if not CLI.is_file():
+            # Public CI has no access to the separately distributed dependency.
+            # Verify real launchd invocation and a safe failure on two ticks.
+            errors = Path(payload["StandardErrorPath"])
+            while time.monotonic() < deadline:
+                if errors.exists() and errors.read_text().count("Install the repo-refresh checkout") >= 2:
+                    break
+                time.sleep(0.2)
+            assert errors.read_text().count("Install the repo-refresh checkout") >= 2
+            assert not status.exists()
+            assert not (scenario.repo / "upstream.txt").exists()
+            return
         while not status.exists() and time.monotonic() < deadline:
             time.sleep(0.2)
         assert status.exists()
