@@ -15,7 +15,7 @@ source = Path(os.environ.get("REPO_REFRESH_SOURCE", default / "repo-refresh/repo
 if not source.is_file():
     sys.exit("Install the repo-refresh checkout under the configured repository root")
 program = source.read_bytes()
-if hashlib.sha256(program).hexdigest() != "d6a9bfda8e210f9ad72e670e01676a04ad946a4ea91c3068eb8f6d4481d5bc0e":
+if hashlib.sha256(program).hexdigest() != "cdf48039d073e9b4aba48d66c5258db353e788c2339a1b3ce48a7299f48b6a95":
     sys.exit("Unexpected repo-refresh version. Restore the pinned executable before scheduling.")
 if len(sys.argv) == 1 and policy.exists():
     if not json.loads(config.read_text())["enabled"]:

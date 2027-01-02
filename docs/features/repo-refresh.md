@@ -55,7 +55,9 @@ For a protected schedule, create `~/.config/repo-refresh/scheduled.json` with
 the same absolute `root`, `"mode": "fetch"` and a `repositories` array of
 allowed clone directory names. An empty array selects nothing. The launcher
 uses this file for calls without arguments and honors the managed enable
-switch. Fetch mode updates remote tracking refs only. Removing this file
+switch. Fetch mode updates remote tracking refs only. On POSIX, use `"mode": "safe"` to fast-forward a clean default
+checkout with no linked worktrees. It skips dirty and feature checkouts
+and never rebases or removes branches. Removing this file
 restores full maintenance. The remaining sections describe full maintenance.
 
 The default free-space threshold is 5 GiB. Worktree creation stops at 32
