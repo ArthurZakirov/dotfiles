@@ -1,0 +1,36 @@
+#!/bin/sh
+set -eu
+{{ if and .repoRefresh.enabled (eq .profile "personal") (eq (lower (get . "githubUsername" | default "")) "arthurzakirov") -}}
+[ "$(uname -s)" = Darwin ] || exit 0
+umask 077
+revision=a1742e5476dc6d7f879b8fbb32793a1660adbc69
+digest=dddb2dcdb56da110f7fafb23df39417c6850638bf9f4b46f92b615c85e07e8d9
+store="$HOME/.local/lib/repo-refresh"
+mkdir -p "$store"
+target="$store/$digest"
+verify() {
+    [ "$(shasum -a 256 < "$1" | cut -d ' ' -f 1)" = "$digest" ]
+}
+if [ -f "$target" ] && verify "$target"; then
+    exit 0
+fi
+python3 - "$store" <<'PY'
+import shutil
+import sys
+if shutil.disk_usage(sys.argv[1]).free < 5 * 1024**3:
+    sys.exit("Repo Refresh requires 5 GiB free before installation")
+PY
+tmp=$(mktemp -d "$store/.install.XXXXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+export GIT_TERMINAL_PROMPT=0
+export GIT_SSH_COMMAND='ssh -oBatchMode=yes -oConnectTimeout=15 -oStrictHostKeyChecking=yes'
+git init -q --bare "$tmp/source"
+if ! git -C "$tmp/source" fetch -q --depth=1 --no-tags git@github.com:ArthurZakirov/repo-refresh.git "$revision" 2>/dev/null; then
+    echo 'Repo Refresh unavailable. Check network and private repository SSH access. Previous installation retained.' >&2
+    exit 1
+fi
+git -C "$tmp/source" show "$revision:repo-refresh" > "$tmp/program"
+verify "$tmp/program" || { echo 'Repo Refresh checksum mismatch' >&2; exit 1; }
+chmod 700 "$tmp/program"
+mv -f "$tmp/program" "$target"
+{{ end -}}

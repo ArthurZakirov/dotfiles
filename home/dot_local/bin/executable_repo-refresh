@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the pinned Repo Refresh dependency from a local checkout."""
+"""Run the pinned Repo Refresh dependency from a verified installation."""
 import hashlib
 import json
 import os
@@ -11,11 +11,14 @@ config = home / ".config/repo-refresh/config.json"
 policy = config.with_name("scheduled.json")
 root = json.loads(config.read_text()).get("root") if config.exists() else None
 default = Path(root).expanduser() if root else home / "Repos"
-source = Path(os.environ.get("REPO_REFRESH_SOURCE", default / "repo-refresh/repo-refresh"))
+digest = "dddb2dcdb56da110f7fafb23df39417c6850638bf9f4b46f92b615c85e07e8d9"
+installed = home / ".local/lib/repo-refresh" / digest
+source = Path(os.environ.get("REPO_REFRESH_SOURCE", installed if installed.exists()
+                             else default / "repo-refresh/repo-refresh"))
 if not source.is_file():
     sys.exit("Install the repo-refresh checkout under the configured repository root")
 program = source.read_bytes()
-if hashlib.sha256(program).hexdigest() != "cdf48039d073e9b4aba48d66c5258db353e788c2339a1b3ce48a7299f48b6a95":
+if hashlib.sha256(program).hexdigest() != digest:
     sys.exit("Unexpected repo-refresh version. Restore the pinned executable before scheduling.")
 if len(sys.argv) == 1 and policy.exists():
     if not json.loads(config.read_text())["enabled"]:

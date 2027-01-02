@@ -10,11 +10,14 @@ other branches in the same repository.
 
 ## ⚙️ Install and configure
 
-Before enabling the job, place the standalone Repo Refresh checkout at
-`<root>/repo-refresh`. The [launcher](../../home/dot_local/bin/executable_repo-refresh)
-verifies the SHA-256 digest of its executable before running it. A missing
-checkout or a different version stops the job. The dependency requires
-separate access and is not included in this repository.
+For the repository owner's personal macOS profile, the
+[installer](../../home/run_before_23-install-repo-refresh.sh.tmpl) downloads
+one pinned revision over existing GitHub SSH access. It checks the SHA-256
+digest and installs the executable under `~/.local/lib/repo-refresh` before
+chezmoi replaces the [launcher](../../home/dot_local/bin/executable_repo-refresh).
+A verified installation works offline. A failed download or checksum leaves
+the previous installation in place. Other profiles do not fetch private code.
+They can supply a matching checkout at `<root>/repo-refresh` or disable the job.
 
 Follow these installation steps in order.
 
@@ -55,10 +58,18 @@ For a protected schedule, create `~/.config/repo-refresh/scheduled.json` with
 the same absolute `root`, `"mode": "fetch"` and a `repositories` array of
 allowed clone directory names. An empty array selects nothing. The launcher
 uses this file for calls without arguments and honors the managed enable
-switch. Fetch mode updates remote tracking refs only. On POSIX, use `"mode": "safe"` to fast-forward a clean default
-checkout with no linked worktrees. It skips dirty and feature checkouts
-and never rebases or removes branches. Removing this file
-restores full maintenance. The remaining sections describe full maintenance.
+switch. Fetch mode updates remote tracking refs only.
+
+The owner's personal profile defaults to `"mode": "safe"`. It fast-forwards
+clean default branches and leaves other branches and worktrees alone. A dirty
+checkout, active Git operation, duplicate checkout of the default branch or
+`repo-refresh.pause` in the common Git directory prevents updates. Remove
+the pause file after the active process stops. External workers that do not
+use Git locks need explicit protection outside Git. Removing the schedule
+override restores the managed configuration.
+
+The following recovery and rebase behavior applies to full maintenance
+(`"mode": "maintain"` on POSIX).
 
 The default free-space threshold is 5 GiB. Worktree creation stops at 32
 entries per sibling directory and archival stops at 32 batches per repository.

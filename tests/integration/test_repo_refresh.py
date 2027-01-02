@@ -119,7 +119,7 @@ def test_chezmoi_installs_executable_schedule_and_reconciles_configuration(
     subprocess.run(disabled_command, check=True, capture_output=True)
     assert json.loads(config.read_text()) == {
         "enabled": False, "root": str(scenario.repo.parent), "remote": "origin",
-        "archiveRecoveries": True,
+        "archiveRecoveries": True, **({"mode": "safe"} if profile == "personal" else {}),
     }
     enabled_command = [
         "chezmoi", "--source", str(ROOT), "--config", str(rendered.config),
@@ -376,3 +376,40 @@ def test_real_launchd_executes_installed_updater(scenario, profile_factory):
         assert git(Path(branch["worktree"]), "ls-files", "--unmerged")
     finally:
         subprocess.run(["launchctl", "bootout", f"{domain}/{payload['Label']}"], capture_output=True)
+
+
+def test_private_dependency_install_is_atomic_and_offline_safe(scenario, profile_factory, monkeypatch):
+    template = "run_before_23-install-repo-refresh.sh.tmpl"
+    rendered = profile_factory.render("personal")
+    hook = profile_factory.render_hook(rendered.config, "personal", template, "dependency")
+    foreign = profile_factory.chezmoi(
+        rendered.config, "--override-data", json.dumps({"githubUsername": "someone-else"}),
+        "execute-template", "--file", str(ROOT / "home" / template))
+    assert "git@" not in foreign
+    # Substitute a disposable repository for the private upstream.
+    program = b"print('offline fixture')"
+    (scenario.upstream / "repo-refresh").write_bytes(program)
+    git(scenario.upstream, "add", "repo-refresh")
+    git(scenario.upstream, "commit", "-m", "Fixture")
+    revision = git(scenario.upstream, "rev-parse", "HEAD")
+    digest = hashlib.sha256(program).hexdigest()
+    script = re.sub(r"revision=[a-f0-9]{40}", "revision=" + revision, hook.read_text())
+    script = re.sub(r"digest=[a-f0-9]{64}", "digest=" + digest, script)
+    script = script.replace("git@github.com:ArthurZakirov/repo-refresh.git", str(scenario.upstream))
+    script = script.replace('[ "$(uname -s)" = Darwin ] || exit 0', '')
+    monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "file")
+    command = ["sh", str(hook)]
+    hook.write_text(script)
+    subprocess.run(command, check=True)
+    target = Path.home() / ".local/lib/repo-refresh" / digest
+    assert target.read_bytes() == program
+    inode = target.stat().st_ino
+    offline = script.replace(str(scenario.upstream), "/missing/private.git")
+    hook.write_text(offline)
+    subprocess.run(command, check=True)
+    assert target.stat().st_ino == inode
+    for invalid in (offline, script):
+        hook.write_text(invalid.replace(digest, "0" * 64))
+        assert subprocess.run(command).returncode != 0
+        assert target.read_bytes() == program
+        assert list(target.parent.iterdir()) == [target]
