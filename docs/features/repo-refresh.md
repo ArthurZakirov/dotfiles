@@ -10,7 +10,13 @@ other branches in the same repository.
 
 ## ⚙️ Install and configure
 
-Use the normal dotfiles installation flow:
+Before enabling the job, place the standalone Repo Refresh checkout at
+`<root>/repo-refresh`. The [launcher](../../home/dot_local/bin/executable_repo-refresh)
+verifies the SHA-256 digest of its executable before running it. A missing
+checkout or a different version stops the job. The dependency requires
+separate access and is not included in this repository.
+
+Follow these installation steps in order.
 
 1. **Choose the versioned feature state** in
    [`home/.chezmoidata.toml`](../../home/.chezmoidata.toml). Set
@@ -45,6 +51,17 @@ The rendered `~/.config/repo-refresh/config.json` is not an independent
 configuration source: later `chezmoi apply` runs replace manual edits.
 Change the versioned switch in `home/.chezmoidata.toml`, or update the
 existing chezmoi data for machine-specific `reposDir` settings.
+For a protected schedule, create `~/.config/repo-refresh/scheduled.json` with
+the same absolute `root`, `"mode": "fetch"` and a `repositories` array of
+allowed clone directory names. An empty array selects nothing. The launcher
+uses this file for calls without arguments and honors the managed enable
+switch. Fetch mode updates remote tracking refs only. Removing this file
+restores full maintenance. The remaining sections describe full maintenance.
+
+The default free-space threshold is 5 GiB. Worktree creation stops at 32
+entries per sibling directory and archival stops at 32 batches per repository.
+These checks run before allocation and cannot guarantee a quota during a copy.
+
 The updater creates worktrees beside each clone, never in a global directory:
 `<root>/<repo>.worktrees/<branch-slug>`. For example,
 `~/Repos/dotfiles.worktrees/feat-repository-sync`. Development worktree
@@ -271,7 +288,7 @@ latest run; `git worktree list` also lists older copies.
 
 ## 🧪 Implementation and verification
 
-The [updater](../../home/dot_local/bin/executable_repo-refresh) preserves staged
+The standalone updater preserves staged
 versus unstaged changes, untracked and ignored files, symlinks, executable modes,
 conflicted indexes, and previous commits. Submodule copies receive independent
 Git metadata. Interrupted-operation metadata is saved as evidence; archived
@@ -288,9 +305,11 @@ Editors and agents do not obey the updater's locks: change detection reduces
 races, but cannot guarantee preservation of a save made after the final check.
 The same limitation applies to concurrent writes during branch rebases.
 
-Run real local-Git scenarios and isolated installation/reapply checks:
+Run the core scenarios and installation checks from the Dotfiles root.
+Set `REPO_REFRESH_SOURCE` to the absolute path of the pinned executable.
 
 ```sh
+.venv/bin/pytest -q "$(dirname "$REPO_REFRESH_SOURCE")/tests/test_refresh.py"
 .venv/bin/pytest -q tests/integration/test_repo_refresh.py
 ```
 
