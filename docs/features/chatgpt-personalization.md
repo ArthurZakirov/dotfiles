@@ -10,7 +10,7 @@ The [ChatGPT personalization instructions](../../src/chatgpt/personalization-ins
 
 1. Edit the linked Markdown file in the Dotfiles checkout and review it with Git (`git diff -- src/chatgpt/personalization-instructions.md`). Since it is repository documentation rather than a managed destination file, `chezmoi diff` does not show its changes.
 2. On a **personal** profile, run `chezmoi apply`. The [after-apply hook](../../home/run_after_90-chatgpt-personalization.sh.tmpl) prints the **absolute path to that same file in the checkout** and the ChatGPT settings URL.
-3. Open the printed file, copy its **entire contents**, paste them into the custom-instructions field, and save in ChatGPT. Repeat when the instructions change; `chezmoi apply` cannot publish them to your account.
+3. **Update the live instructions.** Compare the file at the printed path with the account text. Update the shared sections while preserving account-only preferences such as personal schedules. Save and reopen the field to verify both.
 
 To check the character limit on the source file:
 
