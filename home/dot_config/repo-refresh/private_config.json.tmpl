@@ -2,5 +2,6 @@
   "enabled": {{ .repoRefresh.enabled }},
   "root": {{ (get . "reposDir" | default (env "REPOS_DIR") | default (printf "%s/Repos" .chezmoi.homeDir)) | quote }},
   "remote": "origin",
-  "archiveRecoveries": true
+{{ if and (eq .profile "personal") (eq (lower (get . "githubUsername" | default "")) "arthurzakirov") }}  "mode": "safe",
+{{ end }}  "archiveRecoveries": true
 }

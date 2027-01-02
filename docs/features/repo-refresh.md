@@ -10,7 +10,16 @@ other branches in the same repository.
 
 ## ⚙️ Install and configure
 
-Use the normal dotfiles installation flow:
+For the repository owner's personal macOS profile, the
+[installer](../../home/run_before_23-install-repo-refresh.sh.tmpl) downloads
+one pinned revision over existing GitHub SSH access. It checks the SHA-256
+digest and installs the executable under `~/.local/lib/repo-refresh` before
+chezmoi replaces the [launcher](../../home/dot_local/bin/executable_repo-refresh).
+A verified installation works offline. A failed download or checksum leaves
+the previous installation in place. Other profiles do not fetch private code.
+They can supply a matching checkout at `<root>/repo-refresh` or disable the job.
+
+Follow these installation steps in order.
 
 1. **Choose the versioned feature state** in
    [`home/.chezmoidata.toml`](../../home/.chezmoidata.toml). Set
@@ -45,6 +54,27 @@ The rendered `~/.config/repo-refresh/config.json` is not an independent
 configuration source: later `chezmoi apply` runs replace manual edits.
 Change the versioned switch in `home/.chezmoidata.toml`, or update the
 existing chezmoi data for machine-specific `reposDir` settings.
+For a protected schedule, create `~/.config/repo-refresh/scheduled.json` with
+the same absolute `root`, `"mode": "fetch"` and a `repositories` array of
+allowed clone directory names. An empty array selects nothing. The launcher
+uses this file for calls without arguments and honors the managed enable
+switch. Fetch mode updates remote tracking refs only.
+
+The owner's personal profile defaults to `"mode": "safe"`. It
+fetches only the default branch, fast-forwards clean checkouts and leaves other branches and worktrees alone. A dirty
+checkout, active Git operation, duplicate checkout of the default branch or
+`repo-refresh.pause` in the common Git directory prevents updates. Remove
+the pause file after the active process stops. External workers that do not
+use Git locks need explicit protection outside Git. Removing the schedule
+override restores the managed configuration.
+
+The following recovery and rebase behavior applies to full maintenance
+(`"mode": "maintain"` on POSIX).
+
+The default free-space threshold is 5 GiB. Worktree creation stops at 32
+entries per sibling directory and archival stops at 32 batches per repository.
+These checks run before allocation and cannot guarantee a quota during a copy.
+
 The updater creates worktrees beside each clone, never in a global directory:
 `<root>/<repo>.worktrees/<branch-slug>`. For example,
 `~/Repos/dotfiles.worktrees/feat-repository-sync`. Development worktree
@@ -271,7 +301,7 @@ latest run; `git worktree list` also lists older copies.
 
 ## 🧪 Implementation and verification
 
-The [updater](../../home/dot_local/bin/executable_repo-refresh) preserves staged
+The standalone updater preserves staged
 versus unstaged changes, untracked and ignored files, symlinks, executable modes,
 conflicted indexes, and previous commits. Submodule copies receive independent
 Git metadata. Interrupted-operation metadata is saved as evidence; archived
@@ -288,9 +318,11 @@ Editors and agents do not obey the updater's locks: change detection reduces
 races, but cannot guarantee preservation of a save made after the final check.
 The same limitation applies to concurrent writes during branch rebases.
 
-Run real local-Git scenarios and isolated installation/reapply checks:
+Run the core scenarios and installation checks from the Dotfiles root.
+Set `REPO_REFRESH_SOURCE` to the absolute path of the pinned executable.
 
 ```sh
+.venv/bin/pytest -q "$(dirname "$REPO_REFRESH_SOURCE")/tests/test_refresh.py"
 .venv/bin/pytest -q tests/integration/test_repo_refresh.py
 ```
 
